@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>豬糧聖誕團購</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400&family=Noto+Serif+TC:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, friendly, effortless — a group-order sheet passed around a LINE chat
+   IDEA: a paper order slip on parchment that turns into the organiser's tally
+   PICTURE: the working form itself; the host side shows big totals and a gift progress meter
+   COLOUR+TYPE: pine, oxblood, antique gold on parchment; light Noto Serif TC titles, Noto Sans TC body, Cormorant numerals
+   LAYOUT: hero with 3 steps, two tabs (跟團 / 團主), sticky total bar for joiners */
+:root{color-scheme:light dark;--pine:#1b3326;--bg:light-dark(#f4ecdb,#14261c);--paper:light-dark(#faf5ea,#1a2e22);--ink:light-dark(#2a1f18,#efe6d2);--sub:light-dark(#7a6a58,#bfb398);--line:light-dark(#dccdab,#3a5546);--red:light-dark(#7a1f24,#e0a49c);--green:light-dark(#2f5240,#a9c9a4);--gold:light-dark(#a8823c,#c9a25a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:300 16px/1.7 'Noto Sans TC',system-ui,sans-serif;letter-spacing:.03em;font-variant-numeric:lining-nums;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.serif{font-family:'Noto Serif TC','Noto Serif CJK TC',serif;font-weight:400}
+.num{font-family:'Cormorant Garamond',serif;font-weight:500;letter-spacing:.01em}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(5vw,16px)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.hero{background:var(--pine);color:#efe6d2;text-align:center;padding:clamp(36px,6vw,72px) 0 clamp(28px,4vw,44px)}
+.eng{font-family:'Cormorant Garamond',serif;font-style:italic;color:#c9a25a;font-size:clamp(20px,2.4vw,26px)}
+.hero h1{font-size:clamp(30px,4.6vw,46px);letter-spacing:.2em;font-weight:400;line-height:1.3;margin:6px 0 4px}
+.hero p{color:#cdbf9f;font-size:14px;letter-spacing:.12em}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:28px;border-top:1px solid rgba(201,162,90,.35);border-bottom:1px solid rgba(201,162,90,.35);text-align:left}
+.steps div{padding:16px 14px}.steps div+div{border-left:1px solid rgba(201,162,90,.25)}
+.steps i{font-family:'Cormorant Garamond',serif;color:#c9a25a;font-size:28px;line-height:1;display:block}
+.steps b{font-weight:400;color:#f3ead6;display:block;margin-top:4px}
+.steps span{font-size:13px;color:#bfb398}
+@media(max-width:640px){.steps{grid-template-columns:1fr}.steps div+div{border-left:0;border-top:1px solid rgba(201,162,90,.25)}}
+.tabs{display:flex;justify-content:center;gap:0;margin-top:26px}
+.tabs button{min-height:48px;padding:0 28px;border:1px solid rgba(201,162,90,.6);background:transparent;color:#efe6d2;cursor:pointer;letter-spacing:.2em;font-size:15px}
+.tabs button+button{border-left:0}
+.tabs button[aria-selected=true]{background:#c9a25a;color:#1b3326;font-weight:500}
+</style>
+<header class="hero"><div class="wrap">
+ <div class="eng">Christmas Group Order</div>
+ <h1 class="serif">豬糧聖誕團購</h1>
+ <div class="tabs" role="tablist"><button role="tab" id="t-host" aria-selected="true">我是團主＆我想開團</button><button role="tab" id="t-join" aria-selected="false">我要跟團</button></div>
+</div></header>
+
+<style>
+main{padding:clamp(28px,4vw,48px) 0 140px}
+.view[hidden]{display:none}
+.card{background:var(--paper);border:1px solid var(--line);padding:clamp(18px,3vw,30px);position:relative;margin-bottom:22px}
+.card::before{content:"";position:absolute;inset:6px;border:1px solid var(--line);pointer-events:none;opacity:.6}
+.card h2{font-size:22px;letter-spacing:.2em;color:var(--red);font-weight:400;margin-bottom:4px}
+.card .hint{color:var(--sub);font-size:13px;margin-bottom:14px}
+label.f{display:block;font-size:13px;color:var(--sub);letter-spacing:.1em;margin-bottom:12px}
+label.f input,label.f select,textarea{display:block;width:100%;margin-top:4px;min-height:46px;font-size:16px;padding:10px 12px;border:1px solid var(--line);background:light-dark(#fff,#13241a);border-radius:2px}
+textarea{min-height:150px;line-height:1.6;resize:vertical}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0 16px}
+.btn{min-height:46px;padding:0 22px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;letter-spacing:.15em;font-size:15px;border-radius:2px}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.red{background:var(--red);border-color:var(--red);color:#f3ead6}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 20px;font-size:14px;letter-spacing:.1em;z-index:20;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+<main class="wrap">
+
+<!-- ===== JOIN ===== -->
+<section class="view" id="v-join">
+ <div class="card">
+  <h2 class="serif">你的名字</h2>
+  <p class="hint">選好品項後按「複製訂單」，貼回團主的 LINE 群組就完成了。名字填 LINE 上的暱稱，團主最好認。</p>
+  <div class="row2">
+   <label class="f">名字（必填）<input id="j-name" maxlength="20" placeholder="例如：三重最辣的張小美" autocomplete="nickname"></label>
+   <label class="f">備註（選填）<input id="j-note" maxlength="40" placeholder="例如：晚點匯款，偶愛你"></label>
+  </div>
+  <p style="margin-top:6px;padding:12px 14px;border:1px dashed var(--gold);color:var(--red);font-size:15px;line-height:1.7">🎁 如有團購達標的小禮物，記得先讓給團主，團主非常的辛苦！！！！</p>
+ </div>
+<style>
+.cat{margin:30px 0 6px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.cat h3{font-size:22px;letter-spacing:.2em;font-weight:400}
+.cat.r h3{color:var(--red)}.cat.g h3{color:var(--green)}
+.cat span{font-size:13px;color:var(--sub)}
+.items{border-top:1px solid var(--line)}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:14px 2px;border-bottom:1px dotted var(--line)}
+.it.on{background:light-dark(rgba(168,130,60,.08),rgba(201,162,90,.08))}
+.nm{font-family:'Noto Serif TC','Noto Serif CJK TC',serif;font-weight:500;font-size:17px;line-height:1.45}
+.nm .pr{font-family:'Cormorant Garamond',serif;font-size:20px;margin-left:8px;color:var(--red);white-space:nowrap}
+.cp{grid-column:1;color:var(--sub);font-size:13px;line-height:1.6}
+.step{grid-row:1/span 2;grid-column:2;display:flex;align-items:center;border:1px solid var(--line);background:light-dark(#fff,#13241a)}
+.step button{width:44px;height:44px;border:0;background:transparent;font-size:22px;cursor:pointer;color:var(--ink)}
+.step output{width:34px;text-align:center;font-family:'Cormorant Garamond',serif;font-size:22px}
+</style>
+ <div id="menu"></div>
+
+<style>
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--pine);color:#efe6d2;z-index:10;border-top:1px solid #c9a25a}
+.bar .wrap{display:flex;align-items:center;gap:14px;padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.bar .sum{flex:1;line-height:1.3}
+.bar small{display:block;font-size:12px;color:#bfb398;letter-spacing:.1em}
+.bar b{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:30px;color:#f3ead6}
+.bar .btn{background:#c9a25a;border-color:#c9a25a;color:#1b3326;font-weight:500}
+.preview{white-space:pre-wrap;font-size:14px;line-height:1.7;background:light-dark(#fff,#13241a);border:1px dashed var(--line);padding:14px;margin:10px 0 12px}
+</style>
+ <div class="card" id="j-out" style="margin-top:30px">
+  <h2 class="serif">你的訂單訊息</h2>
+  <p class="hint">按「複製訂單」後，貼到 LINE 群組或私訊團主就完成了。要改的話，改完再複製一次，團主那邊會用最新的一筆。</p>
+  <div class="preview" id="j-preview">還沒選任何品項。</div>
+  <div class="btns"><button class="btn red" id="j-copy">複製訂單</button><button class="btn ghost" id="j-clear">全部清空</button></div>
+ </div>
+</section>
+
+<!-- ===== HOST ===== -->
+<section class="view" id="v-host" hidden>
+ <div class="card">
+  <h2 class="serif">① 設定你的團</h2>
+  <p class="hint">填好之後，按下面的按鈕把揪團訊息傳到 LINE 群組，團員點連結就會直接進到選購頁。設定只存在你這支手機或電腦上。</p>
+  <div class="row2">
+   <label class="f">團名<input id="h-name" maxlength="20" placeholder="例如：公司三樓聖誕團"></label>
+   <label class="f">收單截止<input id="h-due" maxlength="20" placeholder="例如：12/9 19:00 前"></label>
+   <label class="f">到貨日<select id="h-date"><option>12/22</option><option>12/31</option><option>1/9</option><option>1/15</option></select></label>
+   <label class="f">運送方式（未滿 $2,000 時）<select id="h-ship"><option value="200">黑貓宅配 $200</option><option value="180">超商取貨 $180</option></select></label>
+   <label class="f">運費怎麼分<select id="h-split"><option value="even">大家平均分攤</option><option value="host">團主吸收</option></select></label>
+  </div>
+  <div class="btns"><button class="btn red" id="h-invite" style="min-height:52px;padding:0 30px;font-size:16px">複製揪團訊息，傳給團員</button><button class="btn ghost" id="h-self">我也要選購</button></div>
+ </div>
+
+ <div class="card">
+  <h2 class="serif">② 收單統計：貼上大家的訂單</h2>
+  <p class="hint">直接把 LINE 對話整串複製貼進來就好，系統會自動抓出每個人的訂單。同一個人貼了兩次，會以後面那筆為準。</p>
+  <textarea id="h-paste" placeholder="把 LINE 群組裡大家貼的訂單訊息，整串貼在這裡…"></textarea>
+  <div class="btns"><button class="btn" id="h-add">加入統計</button><button class="btn ghost" id="h-reset">清空全部重來</button></div>
+  <p class="hint" id="h-msg" style="margin:10px 0 0" aria-live="polite"></p>
+ </div>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:6px 0 18px}
+.kpis div{padding:14px 10px;text-align:center}.kpis div+div{border-left:1px solid var(--line)}
+.kpis small{display:block;font-size:12px;color:var(--sub);letter-spacing:.15em}
+.kpis b{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(26px,4vw,38px);line-height:1.2}
+.kpis .big b{color:var(--red)}
+@media(max-width:560px){.kpis{grid-template-columns:1fr 1fr}.kpis div:nth-child(3){border-left:0}.kpis div:nth-child(n+3){border-top:1px solid var(--line)}}
+.meter{height:8px;background:var(--line);position:relative;margin:30px 0 8px}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--gold);transition:width .4s}
+.meter span{position:absolute;top:-24px;transform:translateX(-50%);font-size:11px;color:var(--sub);white-space:nowrap}
+.meter span::after{content:"";position:absolute;left:50%;top:20px;width:1px;height:12px;background:var(--sub)}
+.next{font-size:15px;margin-bottom:6px}.next b{color:var(--red);font-weight:500}
+.gifts{list-style:none;margin:10px 0 4px}.gifts li{padding:6px 0;border-bottom:1px dotted var(--line)}
+.warn{color:var(--red);font-size:14px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-weight:400;font-size:12px;color:var(--sub);letter-spacing:.15em;text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+td{padding:10px 6px;border-bottom:1px dotted var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap;font-family:'Cormorant Garamond',serif;font-size:19px}
+th.n{font-family:inherit;font-size:12px}
+td.ck{width:44px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--green);cursor:pointer}
+tr.done td{color:var(--sub);text-decoration:line-through}
+.who{font-family:'Noto Serif TC','Noto Serif CJK TC',serif;font-weight:500}
+.det{font-size:13px;color:var(--sub);margin-top:2px}
+.del{border:0;background:none;color:var(--sub);cursor:pointer;font-size:13px;text-decoration:underline;min-height:32px}
+.empty{color:var(--sub);text-align:center;padding:26px 0}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;grid-template-columns:44px minmax(0,1fr) auto;padding-block:8px;border-bottom:1px dotted var(--line)}.stack td{border:0;padding:2px 4px}.stack td.hm{grid-column:2/4}}
+</style>
+ <div class="card">
+  <h2 class="serif">③ 統計總覽</h2>
+  <div class="kpis">
+   <div><small>跟團人數</small><b id="k-ppl">0</b></div>
+   <div><small>總件數</small><b id="k-qty">0</b></div>
+   <div><small>運費</small><b id="k-ship">$0</b></div>
+   <div class="big"><small>官網應付總額</small><b id="k-total">$0</b></div>
+  </div>
+  <p class="next" id="g-next"></p>
+  <div class="meter" id="g-meter"><i id="g-bar" style="width:0"></i></div>
+  <ul class="gifts" id="g-list"></ul>
+  <p class="warn" id="g-warn"></p>
+ </div>
+
+ <div class="card">
+  <h2 class="serif">④ 官網下單清單</h2>
+  <p class="hint">到官網照這張清單一項一項加進購物車，加好就打勾。</p>
+  <table><thead><tr><th class="ck">✓</th><th>品項</th><th class="n">數量</th><th class="n">小計</th></tr></thead><tbody id="h-list"></tbody></table>
+  <div class="btns" style="margin-top:14px"><button class="btn" id="h-copylist">複製下單清單</button></div>
+ </div>
+
+ <div class="card">
+  <h2 class="serif">⑤ 收款表</h2>
+  <p class="hint">每個人該付多少（含分攤運費），收到錢就打勾。</p>
+  <table class="stack"><thead><tr><th class="ck">已收</th><th>團員</th><th class="n">應付</th></tr></thead><tbody id="h-pay"></tbody></table>
+  <p class="hint" id="h-paysum" style="margin-top:12px"></p>
+  <div class="btns"><button class="btn" id="h-copypay">複製收款表</button><button class="btn ghost" id="h-copyall">複製完整報表</button></div>
+ </div>
+</section>
+</main>
+
+<div class="bar" id="bar"><div class="wrap">
+ <div class="sum"><small id="b-cnt">尚未選購</small><b id="b-sum">$0</b></div>
+ <button class="btn" id="b-copy">複製訂單</button>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const P=[
+ {c:"聖誕限定",k:"r",n:"十二月才吃得到",it:[
+  ["x1","杜拜抹抹聖誕脆脆抹茶磚",360,"濃苦抹茶乳酪・厚抹茶磚塊・杜拜堅果醬脆脆・茶香貝體"],
+  ["x2","開心果提拉米酥三重奏",360,"濃開心果馬斯卡彭・開心果堅果乳酪・酒香手指餅乾・可可貝體"],
+  ["x3","濃情巧克力夏威夷豆巴斯克",180,"烤夏威夷豆乳酪・麻糬包可可巴斯克・苦感甘那許・亞麻籽貝體"],
+  ["x4","聖誕烤雞辣楓糖培根",180,"煙燻洋蔥起司乳酪・炙烤香料烤雞塊・香煎辣楓糖培根・蒜香貝體"],
+  ["x5","聖誕抹茶草莓起司",140,"濃苦抹茶乳酪・草莓凍乾・檸檬起司白乳酪・青茶貝體"],
+  ["x6","烘吉焙茶玄米奶蓋",140,"焙茶乳酪・玄米芝芝鹹奶蓋・帕瑪森起司粉・焙茶貝體"],
+  ["x7","人氣經典提拉米蘇",140,"經典提拉米蘇・自製咖啡酒・咖啡甘那許・咖啡貝體"],
+  ["x8","金沙薯泥起司混蛋",140,"特製馬鈴薯泥・切達起司醬・帕瑪森嫩炒混蛋・黑胡椒貝體"],
+  ["x9","酸奶塔塔煙燻鮭魚",140,"酸奶洋蔥塔塔乳酪・煙燻鮭魚碎・酸豆・義式香草貝體"],
+  ["xa","岩燒起司芋泥肉鬆",140,"岩燒起司醬・辣三芋泥・肉鬆（另附）・全麥貝體"],
+  ["xb","鹽昆布奶油起司麻糬",140,"鹽昆布・焦化奶油乳酪・麻糬丁・海苔貝體"]]},
+ {c:"聖誕綜合組",k:"r",n:"一鍵帶走",it:[
+  ["c4","｛聖誕奢侈・抹開快樂組｝",700,"杜拜抹抹聖誕脆脆抹茶磚＋開心果提拉米酥三重奏（兩款 $360 各一顆）"],
+  ["c1","｛聖誕・甜｝綜合組",600,"巧克力夏威夷豆巴斯克＋抹茶草莓起司＋焙茶玄米奶蓋＋經典提拉米蘇"],
+  ["c2","｛聖誕・鹹｝綜合組",740,"聖誕烤雞辣楓糖培根＋金沙薯泥＋煙燻鮭魚＋岩燒芋泥肉鬆＋鹽昆布麻糬"],
+  ["c3","｛聖誕・全制霸｝免運組",2060,"聖誕限定全部 11 款各一"]]},
+ {c:"經典回歸",k:"g",n:"上期沒買夠",it:[
+  ["o1","阿爾巴松露肉蛋俱樂部",180,"蒜香羅勒雞胸・阿爾巴松露醬・黑松露乳酪・海苔貝體"],
+  ["o2","美國大叔肯瓊雞腿堡",180,"微辣肯瓊雞腿丁・酸黃瓜酸奶乳酪・熔岩切達起司醬・羅勒貝體"],
+  ["o3","藍莓失控起司瀑布",140,"自煮藍莓醬・野生小藍莓・熔岩切達起司醬・烏龍貝體"],
+  ["o4","熔岩巧克力草莓乳酪",140,"熔岩巧克力甘納許・自煮草莓醬・奶油乳酪・可可貝體"],
+  ["o5","芋泥金沙鹹蛋乃酥",140,"金沙乃酥・紅土鹹蛋黃碎・辣三芋泥・泰茶貝體"],
+  ["o6","私房草莓肉鬆乳酪",140,"草莓凍乾・自煮草莓醬・肉鬆（另附）・阿薩姆貝體"],
+  ["o7","起司蜂蜜芥末豬排",140,"黑胡椒豬排・蜂蜜芥末乳酪・雙色起司絲・乾蔥貝體"],
+  ["o8","濃厚白醬菠菜雞胸",140,"白醬菠菜雞胸・雙色乳酪絲・義式胚芽貝體"],
+  ["o9","酸奶洋蔥香草雞胸",140,"酸奶洋蔥乳酪・義式低脂雞胸・聖女番茄乾・義式香草貝體"]]},
+ {c:"濃茶空貝組",k:"g",n:"想吃什麼自己夾",it:[
+  ["k1","泰讚手標泰茶空貝（2入）",160,"手標泰茶碎・蜂蜜・老麵"],
+  ["k2","茉莉碧螺春空貝（2入）",160,"碧螺春茶碎・茉莉綠茶粉・蜂蜜・老麵"],
+  ["k3","中焙火烏龍空貝（2入）",160,"碳培烏龍碎・烏龍茶粉・蜂蜜・老麵"],
+  ["k4","酸種酵香空貝（3入）",160,"自養酸種・非典型貝果口感"],
+  ["k5","優蛋白輕纖空貝（3入）",160,"燕麥・亞麻籽・藜麥・全麥老麵・毛豆"],
+  ["k6","空貝一鍵綜合（5款各1）",340,"以上 5 款各一組"]]},
+ {c:"餐桌其他神配",k:"g",n:"冷凍常備",it:[
+  ["s1","夾夾雞胸＿辣起司玉米",180,"低溫泡雞胸塊・自製辣起司玉米餡・煙燻辣椒醬"],
+  ["s2","夾夾雞胸＿青醬起司",180,"低溫泡雞胸塊・自製秘調青醬・高鈣切達起司"],
+  ["s3","直火烏龍茶髒髒雪Q餅",180,"直火烏龍茶粉・雪Q餅・蔓越莓乾・杏仁粒"],
+  ["s4","綠茶穀物麥片袋",240,"大燕麥片・凍乾草莓芒果・堅果・純綠茶粉"],
+  ["s5","餘溫烤57地瓜（300g）",100,"57號黃地瓜・烤箱餘溫慢烤"],
+  ["s6","蒸烤栗子地瓜（300g）",100,"栗子地瓜・烤箱餘溫悶蒸"],
+  ["s7","即食藜麥毛豆（200g）",100,"熟藜麥・毛豆仁・橄欖油・孜然海鹽"]]},
+ {c:"爽爽抹醬系列",k:"g",n:"買 1 醬送 1 空貝",it:[
+  ["j1","無糖多顆粒堅果花生醬",250,"花生・花生顆粒・葵花子・杏仁果"],
+  ["j2","奇亞籽莓果乳酪醬",250,"自煮綜合莓果醬・奇亞籽・優格奶油乳酪"],
+  ["j3","金萱濃茶沙感乃酥",250,"金萱茶粉＆茶碎・低糖沙感乃酥"],
+  ["j4","無負擔鷹嘴豆濃可可乃酥",250,"鷹嘴豆基底・無奶油濃可可餡"],
+  ["j5","煙燻燒椒辣醬",250,"大紅椒・魔鬼椒・燈籠椒・自然煙燻"],
+  ["j6","發酵酸香辣椒醬",250,"六種辣椒・自然發酵熟成"]]}
+];
+const ITEM={};P.forEach(g=>g.it.forEach(([id,n,p,c])=>ITEM[id]={id,n,p,c}));
+const FREE=2000,MIN=600,BALL=3000,BIG=6000;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>"$"+n.toLocaleString("en-US");
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let tt;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),1800)};
+async function copy(text,msg){try{await navigator.clipboard.writeText(text);toast(msg||"已複製")}catch(e){const a=document.createElement("textarea");a.value=text;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}a.remove();toast(ok?(msg||"已複製"):"無法自動複製，請長按文字手動複製")}}
+
+/* ---------- tabs ---------- */
+function show(v){const h=v==="host";$("v-join").hidden=h;$("v-host").hidden=!h;$("bar").style.display=h?"none":"";$("t-join").setAttribute("aria-selected",!h);$("t-host").setAttribute("aria-selected",h);if(location.hash!=="#"+v)history.replaceState(null,"","#"+v);if(h)renderHost()}
+$("t-join").onclick=()=>show("join");$("t-host").onclick=()=>show("host");
+$("h-self").onclick=()=>{show("join");scrollTo({top:0,behavior:"smooth"})};
+addEventListener("hashchange",()=>show(location.hash==="#join"?"join":"host"));
+
+/* ---------- join ---------- */
+const J=store.get("pig-join",{name:"",note:"",q:{}});
+$("j-name").value=J.name;$("j-note").value=J.note;
+$("menu").innerHTML=P.map(g=>`<div class="cat ${g.k}"><h3 class="serif">${g.c}</h3><span>${g.n}</span></div><div class="items">${g.it.map(([id,n,p,c])=>`<div class="it" id="r-${id}"><div class="nm">${n}<span class="pr">${fmt(p)}</span></div><div class="cp">${c}</div><div class="step"><button aria-label="減少 ${n}" data-id="${id}" data-d="-1">−</button><output id="q-${id}">0</output><button aria-label="增加 ${n}" data-id="${id}" data-d="1">＋</button></div></div>`).join("")}</div>`).join("");
+$("menu").addEventListener("click",e=>{const b=e.target.closest("button[data-id]");if(!b)return;const id=b.dataset.id;J.q[id]=Math.max(0,Math.min(99,(J.q[id]||0)+ +b.dataset.d));if(!J.q[id])delete J.q[id];renderJoin()});
+$("j-name").oninput=e=>{J.name=e.target.value.trim();renderJoin()};
+$("j-note").oninput=e=>{J.note=e.target.value.trim();renderJoin()};
+function joinText(){
+ const lines=Object.entries(J.q).filter(([id,q])=>ITEM[id]&&q>0);
+ if(!lines.length)return "";
+ const sum=lines.reduce((s,[id,q])=>s+ITEM[id].p*q,0);
+ const code=lines.map(([id,q])=>id+"*"+q).join(",");
+ const nm=J.name||"（未填名字）";
+ return `🎄 豬糧聖誕團｜${nm}\n`+lines.map(([id,q])=>`・${ITEM[id].n} ×${q}　${fmt(ITEM[id].p*q)}`).join("\n")+`\n合計 ${fmt(sum)}`+(J.note?`\n備註：${J.note}`:"")+`\n〔團購碼〕PIG1:${code}`;
+}
+function renderJoin(){
+ let cnt=0,sum=0;for(const id in ITEM){const q=J.q[id]||0;$("q-"+id).textContent=q;$("r-"+id).classList.toggle("on",q>0);cnt+=q;sum+=q*ITEM[id].p}
+ $("b-sum").textContent=fmt(sum);$("b-cnt").textContent=cnt?`已選 ${cnt} 件`:"尚未選購";
+ $("j-preview").textContent=joinText()||"還沒選任何品項。";
+ store.set("pig-join",J);
+}
+async function joinCopy(){
+ if(!Object.keys(J.q).length){toast("先選一些品項吧");return}
+ if(!J.name){toast("請先填名字");$("j-name").focus();$("j-name").scrollIntoView({block:"center",behavior:"smooth"});return}
+ await copy(joinText(),"訂單已複製，貼到 LINE 給團主吧！");
+}
+$("j-copy").onclick=joinCopy;$("b-copy").onclick=joinCopy;
+$("j-clear").onclick=()=>{J.q={};renderJoin();toast("已清空")};
+
+/* ---------- host ---------- */
+const H=store.get("pig-host",{name:"",due:"",date:"12/22",ship:"200",split:"even",orders:{},paid:{},done:{}});
+["name","due","date","ship","split"].forEach(k=>{const el=$("h-"+k);el.value=H[k];el.addEventListener("input",()=>{H[k]=el.value;save();renderHost()})});
+const save=()=>store.set("pig-host",H);
+function parse(text){
+ const out=[];
+ text.split(/🎄?\s*豬糧聖誕團｜/).slice(1).forEach(ch=>{
+  const m=ch.match(/〔團購碼〕PIG1:([a-z0-9*,]+)/);if(!m)return;
+  const name=(ch.split("\n")[0]||"").trim().slice(0,20)||"未填名字";
+  const nm=ch.slice(0,m.index).match(/備註：(.*)/);const note=nm?nm[1].trim().slice(0,40):"";
+  const q={};m[1].split(",").forEach(p=>{const [id,n]=p.split("*");const k=parseInt(n,10);if(ITEM[id]&&k>0&&k<100)q[id]=(q[id]||0)+k});
+  if(Object.keys(q).length)out.push({name,note,q})});
+ return out;
+}
+$("h-add").onclick=()=>{
+ const got=parse($("h-paste").value);
+ if(!got.length){$("h-msg").textContent="沒有找到訂單。請確認貼上的是團員按「複製訂單」產生的完整訊息（開頭是「🎄 豬糧聖誕團｜」，最後一行是〔團購碼〕）。";return}
+ let nw=0,up=0;got.forEach(o=>{if(H.orders[o.name])up++;else nw++;H.orders[o.name]={q:o.q,note:o.note}});
+ save();$("h-paste").value="";$("h-msg").textContent=`加入 ${nw} 位新團員`+(up?`，更新 ${up} 位的訂單（以最新一筆為準）`:"")+"。";renderHost();
+};
+$("h-reset").onclick=()=>{if(!$("h-reset").dataset.armed){$("h-reset").dataset.armed=1;$("h-reset").textContent="再按一次確認清空";setTimeout(()=>{delete $("h-reset").dataset.armed;$("h-reset").textContent="清空全部重來"},3000);return}
+ H.orders={};H.paid={};H.done={};save();delete $("h-reset").dataset.armed;$("h-reset").textContent="清空全部重來";$("h-msg").textContent="已清空。";renderHost()};
+$("h-invite").onclick=()=>copy(`🎄 ${H.name||"豬糧聖誕團"} 開團囉！\n`+(H.due?`收單：${H.due}\n`:"")+`到貨日：${H.date}\n\n👉 點這裡選購：https://claude.ai/artifact/1MWmHDryfBG9RheXdLSmVA#join\n選好按「複製訂單」，貼回這裡就完成！\n我統計好會公布每個人要付多少\n\n滿 $2,000 免運・滿 $3,000 送帕林內焦糖堅果布朗球球！`,"揪團訊息已複製，貼到 LINE 群組吧！");
+
+function calc(){
+ const names=Object.keys(H.orders);
+ const tot={};let goods=0,qty=0;const per=names.map(n=>{const o=H.orders[n];let s=0;for(const id in o.q){const k=o.q[id];tot[id]=(tot[id]||0)+k;s+=ITEM[id].p*k;qty+=k}goods+=s;return {n,s,o}});
+ const ship=goods>=FREE||!goods?0:+H.ship;
+ const share=H.split==="even"&&names.length?Math.ceil(ship/names.length):0;
+ const balls=goods>=BALL?Math.floor((goods-BALL)/1000)+1:0;
+ return {names,tot,goods,qty,ship,share,balls,per};
+}
+function nextGoal(g){
+ if(g<MIN)return [MIN,"達到官網最低下單門檻"];
+ if(g<FREE)return [FREE,"就免運"];
+ if(g<BALL)return [BALL,"就送 1 顆帕林內焦糖堅果布朗球球"];
+ if(g<BIG)return [Math.floor((g-BALL)/1000+1)*1000+BALL,"就再多送 1 顆球球"];
+ return [Math.floor((g-BALL)/1000+1)*1000+BALL,"就再多送 1 顆球球"];
+}
+function renderHost(){
+ const r=calc();
+ $("k-ppl").textContent=r.names.length;$("k-qty").textContent=r.qty;$("k-ship").textContent=r.ship?fmt(r.ship):"免運";$("k-total").textContent=fmt(r.goods+r.ship);
+ if(!r.goods)$("k-ship").textContent="$0";
+ const [goal,txt]=nextGoal(r.goods);
+ $("g-next").innerHTML=r.goods?`再 <b>${fmt(goal-r.goods)}</b> ${txt}`:"還沒有訂單，先把大家的訂單貼進來吧。";
+ const max=Math.max(BIG+1000,goal);
+ $("g-meter").innerHTML=`<i style="width:${Math.min(100,r.goods/max*100)}%"></i>`+[[FREE,"免運"],[BALL,"送球球"],[BIG,"大禮包"]].map(([v,l])=>`<span style="left:${v/max*100}%">${l} ${fmt(v)}</span>`).join("");
+ const gl=[];if(r.goods>=FREE)gl.push("✓ 免運（滿 $2,000）");if(r.balls)gl.push(`✓ 帕林內焦糖堅果布朗球球 ×${r.balls}`);if(r.goods>=BIG)gl.push("✓ 免運券 ×2（不限金額／期限）＋禮物球球 ×2");
+ gl.push("提醒：官網會員有 $50 聖誕禮金，前 10 名成功下單另有免運");
+ $("g-list").innerHTML=gl.map(x=>`<li>${x}</li>`).join("");
+ $("g-warn").textContent=r.goods&&r.goods<MIN?`目前未滿單筆 $600，官網還不能下單。`:"";
+ // list
+ const ids=Object.keys(ITEM).filter(id=>r.tot[id]);
+ $("h-list").innerHTML=ids.length?ids.map(id=>`<tr class="${H.done[id]?"done":""}"><td class="ck"><input type="checkbox" data-done="${id}" ${H.done[id]?"checked":""} aria-label="已加入購物車"></td><td>${ITEM[id].n}</td><td class="n">×${r.tot[id]}</td><td class="n">${fmt(ITEM[id].p*r.tot[id])}</td></tr>`).join("")+`<tr><td></td><td>商品合計</td><td class="n">×${r.qty}</td><td class="n">${fmt(r.goods)}</td></tr>`:`<tr><td colspan="4" class="empty">還沒有品項</td></tr>`;
+ // pay
+ let got=0;
+ $("h-pay").innerHTML=r.per.length?r.per.map(p=>{const due=p.s+r.share;if(H.paid[p.n])got+=due;return `<tr class="${H.paid[p.n]?"done":""}"><td class="ck"><input type="checkbox" data-paid="${esc(p.n)}" ${H.paid[p.n]?"checked":""} aria-label="已收款"></td><td class="hm"><span class="who">${esc(p.n)}</span>　<button class="del" data-del="${esc(p.n)}">移除</button><div class="det">${Object.entries(p.o.q).map(([id,q])=>esc(ITEM[id].n)+" ×"+q).join("、")}${p.o.note?"<br>備註："+esc(p.o.note):""}</div></td><td class="n">${fmt(due)}${r.share?`<div class="det" style="font-family:'Noto Sans TC'">含運費 ${fmt(r.share)}</div>`:""}</td></tr>`}).join(""):`<tr><td colspan="3" class="empty">還沒有團員</td></tr>`;
+ const all=r.per.reduce((s,p)=>s+p.s+r.share,0);
+ $("h-paysum").textContent=r.per.length?`應收 ${fmt(all)}・已收 ${fmt(got)}・未收 ${fmt(all-got)}`+(H.split==="host"&&r.ship?`（運費 ${fmt(r.ship)} 由團主吸收）`:"")+(r.share*r.names.length>r.ship?`（運費平均分攤進位，多收 ${fmt(r.share*r.names.length-r.ship)}）`:""):"";
+}
+$("v-host").addEventListener("change",e=>{const t=e.target;if(t.dataset.done){H.done[t.dataset.done]=t.checked;save();renderHost()}if(t.dataset.paid!==undefined){H.paid[t.dataset.paid]=t.checked;save();renderHost()}});
+$("v-host").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;const n=b.dataset.del;delete H.orders[n];delete H.paid[n];save();renderHost();toast(`已移除 ${n}`)});
+function listText(r){return `【${H.name||"豬糧聖誕團"}｜官網下單清單】\n到貨日 ${H.date}｜${r.ship?(H.ship==="200"?"黑貓":"超商")+" 運費 "+fmt(r.ship):"免運"}\n`+Object.keys(ITEM).filter(id=>r.tot[id]).map(id=>`□ ${ITEM[id].n} ×${r.tot[id]}`).join("\n")+`\n────\n商品 ${fmt(r.goods)}｜共 ${r.qty} 件｜應付 ${fmt(r.goods+r.ship)}`+(r.balls?`\n贈品：帕林內球球 ×${r.balls}`+(r.goods>=BIG?"＋免運券×2＋禮物球球×2":""):"")}
+function payText(r){return `【${H.name||"豬糧聖誕團"}｜收款表】\n`+r.per.map(p=>`${H.paid[p.n]?"✓":"□"} ${p.n}　${fmt(p.s+r.share)}\n　${Object.entries(p.o.q).map(([id,q])=>ITEM[id].n+"×"+q).join("、")}`).join("\n")+(r.share?`\n（每人含分攤運費 ${fmt(r.share)}）`:"")}
+$("h-copylist").onclick=()=>{const r=calc();if(!r.goods)return toast("還沒有訂單");copy(listText(r),"下單清單已複製")};
+$("h-copypay").onclick=()=>{const r=calc();if(!r.per.length)return toast("還沒有團員");copy(payText(r),"收款表已複製")};
+$("h-copyall").onclick=()=>{const r=calc();if(!r.goods)return toast("還沒有訂單");copy(listText(r)+"\n\n"+payText(r),"完整報表已複製")};
+
+renderJoin();show(location.hash==="#join"?"join":"host");
+}
+</script>
+</body></html>
