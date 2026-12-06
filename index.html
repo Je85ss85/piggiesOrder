@@ -13,6 +13,7 @@
 :root{color-scheme:light dark;--pine:#1b3326;--bg:light-dark(#f4ecdb,#14261c);--paper:light-dark(#faf5ea,#1a2e22);--ink:light-dark(#2a1f18,#efe6d2);--sub:light-dark(#7a6a58,#bfb398);--line:light-dark(#dccdab,#3a5546);--red:light-dark(#7a1f24,#e0a49c);--green:light-dark(#2f5240,#a9c9a4);--gold:light-dark(#a8823c,#c9a25a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;margin:0;padding:0}
+html{scroll-padding-bottom:110px}
 body{background:var(--bg);color:var(--ink);font:300 16px/1.7 'Noto Sans TC',system-ui,sans-serif;letter-spacing:.03em;font-variant-numeric:lining-nums;overflow-x:clip;-webkit-font-smoothing:antialiased}
 .serif{font-family:'Noto Serif TC','Noto Serif CJK TC',serif;font-weight:400}
 .num{font-family:'Cormorant Garamond',serif;font-weight:500;letter-spacing:.01em}
@@ -45,7 +46,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 </div></header>
 
 <style>
-main{padding:clamp(28px,4vw,48px) 0 140px}
+main.wrap{padding-top:clamp(28px,4vw,48px);padding-bottom:200px}
+.btn[hidden]{display:none}
 .view[hidden]{display:none}
 .card{background:var(--paper);border:1px solid var(--line);padding:clamp(18px,3vw,30px);position:relative;margin-bottom:22px}
 .card::before{content:"";position:absolute;inset:6px;border:1px solid var(--line);pointer-events:none;opacity:.6}
@@ -105,7 +107,7 @@ textarea{min-height:150px;line-height:1.6;resize:vertical}
   <h2 class="serif">你的訂單訊息</h2>
   <p class="hint">按「複製訂單」後，貼到 LINE 群組或私訊團主就完成了。要改的話，改完再複製一次，團主那邊會用最新的一筆。</p>
   <div class="preview" id="j-preview">還沒選任何品項。</div>
-  <div class="btns"><button class="btn red" id="j-copy">複製訂單</button><button class="btn ghost" id="j-clear">全部清空</button></div>
+  <div class="btns"><button class="btn red" id="j-copy">複製訂單</button><button class="btn ghost" id="j-self" hidden>我是團主，直接加入統計</button><button class="btn ghost" id="j-clear">全部清空</button></div>
  </div>
 </section>
 
@@ -252,6 +254,7 @@ const P=[
 ];
 const ITEM={};P.forEach(g=>g.it.forEach(([id,n,p,c])=>ITEM[id]={id,n,p,c}));
 const FREE=2000,MIN=600,BALL=3000,BIG=6000;
+const SITE=/^https?:$/.test(location.protocol)&&!/claude|claudeusercontent/.test(location.hostname)?location.origin+location.pathname:"https://je85ss85.github.io/piggiesOrder/";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>"$"+n.toLocaleString("en-US");
@@ -260,7 +263,7 @@ let tt;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");
 async function copy(text,msg){try{await navigator.clipboard.writeText(text);toast(msg||"已複製")}catch(e){const a=document.createElement("textarea");a.value=text;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}a.remove();toast(ok?(msg||"已複製"):"無法自動複製，請長按文字手動複製")}}
 
 /* ---------- tabs ---------- */
-function show(v){const h=v==="host";$("v-join").hidden=h;$("v-host").hidden=!h;$("bar").style.display=h?"none":"";$("t-join").setAttribute("aria-selected",!h);$("t-host").setAttribute("aria-selected",h);if(location.hash!=="#"+v)history.replaceState(null,"","#"+v);if(h)renderHost()}
+function show(v){const h=v==="host";$("v-join").hidden=h;$("v-host").hidden=!h;$("bar").style.display=h?"none":"";$("t-join").setAttribute("aria-selected",!h);$("t-host").setAttribute("aria-selected",h);if(location.hash!=="#"+v)history.replaceState(null,"","#"+v);if(h)renderHost();else $("j-self").hidden=!(H.name||Object.keys(H.orders).length)}
 $("t-join").onclick=()=>show("join");$("t-host").onclick=()=>show("host");
 $("h-self").onclick=()=>{show("join");scrollTo({top:0,behavior:"smooth"})};
 addEventListener("hashchange",()=>show(location.hash==="#join"?"join":"host"));
@@ -292,6 +295,7 @@ async function joinCopy(){
  await copy(joinText(),"訂單已複製，貼到 LINE 給團主吧！");
 }
 $("j-copy").onclick=joinCopy;$("b-copy").onclick=joinCopy;
+$("j-self").onclick=()=>{if(!Object.keys(J.q).length){toast("先選一些品項吧");return}const n=J.name||"團主";H.orders[n]={q:{...J.q},note:J.note};save();J.q={};renderJoin();show("host");scrollTo({top:0,behavior:"smooth"});toast(`已把 ${n} 的訂單加入統計`)};
 $("j-clear").onclick=()=>{J.q={};renderJoin();toast("已清空")};
 
 /* ---------- host ---------- */
@@ -316,7 +320,7 @@ $("h-add").onclick=()=>{
 };
 $("h-reset").onclick=()=>{if(!$("h-reset").dataset.armed){$("h-reset").dataset.armed=1;$("h-reset").textContent="再按一次確認清空";setTimeout(()=>{delete $("h-reset").dataset.armed;$("h-reset").textContent="清空全部重來"},3000);return}
  H.orders={};H.paid={};H.done={};save();delete $("h-reset").dataset.armed;$("h-reset").textContent="清空全部重來";$("h-msg").textContent="已清空。";renderHost()};
-$("h-invite").onclick=()=>copy(`🎄 ${H.name||"豬糧聖誕團"} 開團囉！\n`+(H.due?`收單：${H.due}\n`:"")+`到貨日：${H.date}\n\n👉 點這裡選購：https://claude.ai/artifact/1MWmHDryfBG9RheXdLSmVA#join\n選好按「複製訂單」，貼回這裡就完成！\n我統計好會公布每個人要付多少\n\n滿 $2,000 免運・滿 $3,000 送帕林內焦糖堅果布朗球球！`,"揪團訊息已複製，貼到 LINE 群組吧！");
+$("h-invite").onclick=()=>copy(`🎄 ${H.name||"豬糧聖誕團"} 開團囉！\n`+(H.due?`收單：${H.due}\n`:"")+`到貨日：${H.date}\n\n👉 點這裡選購：${SITE}#join\n選好按「複製訂單」，貼回這裡就完成！\n我統計好會公布每個人要付多少\n\n滿 $2,000 免運・滿 $3,000 送帕林內焦糖堅果布朗球球！`,"揪團訊息已複製，貼到 LINE 群組吧！");
 
 function calc(){
  const names=Object.keys(H.orders);
