@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400&family=Noto+Serif+TC:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
-/* VOICE: calm, friendly, effortless — a group-order sheet passed around a LINE chat
+/* VOICE: calm, friendly, effortless — a group-order sheet passed around any group chat
    IDEA: a paper order slip on parchment that turns into the organiser's tally
    PICTURE: the working form itself; the host side shows big totals and a gift progress meter
    COLOUR+TYPE: pine, oxblood, antique gold on parchment; light Noto Serif TC titles, Noto Sans TC body, Cormorant numerals
@@ -70,7 +70,7 @@ textarea{min-height:150px;line-height:1.6;resize:vertical}
 <section class="view" id="v-join">
  <div class="card">
   <h2 class="serif">你的名字</h2>
-  <p class="hint">選好品項後按「複製訂單」，貼回團主的 LINE 群組就完成了。名字填 LINE 上的暱稱，團主最好認。</p>
+  <p class="hint">名字填團主認得的暱稱就好。選好品項後，記得把訂單<b style="font-weight:500;color:var(--red)">傳給團主</b>才算下單喔！</p>
   <div class="row2">
    <label class="f">名字（必填）<input id="j-name" maxlength="20" placeholder="例如：三重最辣的張小美" autocomplete="nickname"></label>
    <label class="f">備註（選填）<input id="j-note" maxlength="40" placeholder="例如：晚點匯款，偶愛你"></label>
@@ -101,13 +101,25 @@ textarea{min-height:150px;line-height:1.6;resize:vertical}
 .bar small{display:block;font-size:12px;color:#bfb398;letter-spacing:.1em}
 .bar b{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:30px;color:#f3ead6}
 .bar .btn{background:#c9a25a;border-color:#c9a25a;color:#1b3326;font-weight:500}
+.send-steps{margin:6px 0 10px 1.3em;line-height:1.9;font-size:15px}.send-steps b{font-weight:500;color:var(--red)}
+.sent-state{font-size:15px;margin-top:4px}.sent-state.no{color:var(--red)}.sent-state.ok{color:var(--green)}
+.bar .st{display:block;font-size:12px;letter-spacing:.05em;margin-top:2px}.bar .st.no{color:#f0b3a8}.bar .st.ok{color:#a9c9a4}
+.sheet{position:fixed;inset:0;z-index:30;background:rgba(10,20,14,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sheet .pane{background:var(--paper);width:min(560px,100%);padding:24px 22px calc(22px + env(safe-area-inset-bottom));border-top:3px solid var(--gold);max-height:92vh;overflow:auto}
+.sheet h3{font-size:22px;font-weight:400;color:var(--green);letter-spacing:.1em}
+.sheet .warn2{margin:10px 0 14px;padding:12px 14px;background:light-dark(#f7e7df,#3a2320);color:var(--red);font-size:16px;line-height:1.7;font-weight:400}
+.sheet .btn{width:100%;margin-top:10px;min-height:52px;font-size:16px}
+.sheet .how{font-size:14px;color:var(--sub);margin-top:12px;line-height:1.8}
 .preview{white-space:pre-wrap;font-size:14px;line-height:1.7;background:light-dark(#fff,#13241a);border:1px dashed var(--line);padding:14px;margin:10px 0 12px}
 </style>
  <div class="card" id="j-out" style="margin-top:30px">
-  <h2 class="serif">你的訂單訊息</h2>
-  <p class="hint">按「複製訂單」後，貼到 LINE 群組或私訊團主就完成了。要改的話，改完再複製一次，團主那邊會用最新的一筆。</p>
+  <h2 class="serif">最後一步：傳給團主</h2>
+  <ol class="send-steps"><li><b>按下面的按鈕</b>，複製你的訂單</li><li><b>打開你和團主的聊天室</b>（群組、私訊、任何通訊軟體都可以）</li><li><b>貼上送出</b>，團主收到才算下單成功！</li></ol>
+  <p class="hint">要改單的話，改完再傳一次，團主那邊會用最新的一筆。</p>
+  <p class="sent-state" id="j-state"></p>
   <div class="preview" id="j-preview">還沒選任何品項。</div>
-  <div class="btns"><button class="btn red" id="j-copy">複製訂單</button><button class="btn ghost" id="j-self" hidden>我是團主，直接加入統計</button><button class="btn ghost" id="j-clear">全部清空</button></div>
+  <div class="btns"><button class="btn red" id="j-copy">複製訂單，傳給團主</button><button class="btn ghost" id="j-self" hidden>我是團主，直接加入統計</button><button class="btn ghost" id="j-clear">全部清空</button></div>
  </div>
 </section>
 
@@ -115,7 +127,7 @@ textarea{min-height:150px;line-height:1.6;resize:vertical}
 <section class="view" id="v-host" hidden>
  <div class="card">
   <h2 class="serif">① 設定你的團</h2>
-  <p class="hint">填好之後，按下面的按鈕把揪團訊息傳到 LINE 群組，團員點連結就會直接進到選購頁。設定只存在你這支手機或電腦上。</p>
+  <p class="hint">填好之後，按下面的按鈕把揪團訊息傳出去（群組、私訊都可以），團員點連結就會直接進到選購頁。設定只存在你這支手機或電腦上。</p>
   <div class="row2">
    <label class="f">團名<input id="h-name" maxlength="20" placeholder="例如：公司三樓聖誕團"></label>
    <label class="f">收單截止（點一下選日期時間）<input id="h-due" type="datetime-local"></label>
@@ -128,8 +140,8 @@ textarea{min-height:150px;line-height:1.6;resize:vertical}
 
  <div class="card">
   <h2 class="serif">② 收單統計：貼上大家的訂單</h2>
-  <p class="hint">直接把 LINE 對話整串複製貼進來就好，系統會自動抓出每個人的訂單。同一個人貼了兩次，會以後面那筆為準。</p>
-  <textarea id="h-paste" placeholder="把 LINE 群組裡大家貼的訂單訊息，整串貼在這裡…"></textarea>
+  <p class="hint">把團員傳給你的訂單訊息貼進來就好：可以整串聊天記錄一次貼，也可以收到一則貼一則，從不同的聊天室收到的也沒關係。同一個人傳了兩次，會以後面那筆為準。</p>
+  <textarea id="h-paste" placeholder="把團員傳來的訂單訊息貼在這裡（整串聊天記錄也可以）…"></textarea>
   <div class="btns"><button class="btn" id="h-add">加入統計</button><button class="btn ghost" id="h-reset">清空全部重來</button></div>
   <p class="hint" id="h-msg" style="margin:10px 0 0" aria-live="polite"></p>
  </div>
@@ -194,10 +206,17 @@ tr.done td{color:var(--sub);text-decoration:line-through}
 </main>
 
 <div class="bar" id="bar"><div class="wrap">
- <div class="sum"><small id="b-cnt">尚未選購</small><b id="b-sum">$0</b></div>
- <button class="btn" id="b-copy">複製訂單</button>
+ <div class="sum"><small id="b-cnt">尚未選購</small><b id="b-sum">$0</b><span class="st" id="b-st"></span></div>
+ <button class="btn" id="b-copy">複製訂單・傳給團主</button>
 </div></div>
 <div class="toast" id="toast" role="status"></div>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="pane">
+ <h3 class="serif" id="sh-t">✅ 訂單已複製</h3>
+ <p class="warn2">⚠️ 還沒完成喔！<br>請把訂單<b>傳給團主</b>，團主收到才算下單成功。</p>
+ <p class="how">打開你和團主的聊天室（群組、私訊、任何通訊軟體都可以），長按輸入框 →「貼上」→ 送出。</p>
+ <button class="btn red" id="sh-share">直接選聊天 App 傳給團主</button>
+ <button class="btn" id="sh-done">好的，我知道了，馬上傳！</button>
+</div></div>
 
 <script>
 {
@@ -270,7 +289,7 @@ $("h-self").onclick=()=>{show("join");scrollTo({top:0,behavior:"smooth"})};
 addEventListener("hashchange",()=>show(location.hash==="#join"?"join":"host"));
 
 /* ---------- join ---------- */
-const J=store.get("pig-join",{name:"",note:"",q:{}});
+const J=store.get("pig-join",{name:"",note:"",q:{}});let lastSig=JSON.stringify(J.q)+J.name+J.note;
 $("j-name").value=J.name;$("j-note").value=J.note;
 $("menu").innerHTML=P.map(g=>`<div class="cat ${g.k}"><h3 class="serif">${g.c}</h3><span>${g.n}</span></div><div class="items">${g.it.map(([id,n,p,c])=>`<div class="it" id="r-${id}"><div class="nm">${n}<span class="pr">${fmt(p)}</span></div><div class="cp">${c}</div><div class="step"><button aria-label="減少 ${n}" data-id="${id}" data-d="-1">−</button><output id="q-${id}">0</output><button aria-label="增加 ${n}" data-id="${id}" data-d="1">＋</button></div></div>`).join("")}</div>`).join("");
 $("menu").addEventListener("click",e=>{const b=e.target.closest("button[data-id]");if(!b)return;const id=b.dataset.id;J.q[id]=Math.max(0,Math.min(99,(J.q[id]||0)+ +b.dataset.d));if(!J.q[id])delete J.q[id];renderJoin()});
@@ -288,16 +307,28 @@ function renderJoin(){
  let cnt=0,sum=0;for(const id in ITEM){const q=J.q[id]||0;$("q-"+id).textContent=q;$("r-"+id).classList.toggle("on",q>0);cnt+=q;sum+=q*ITEM[id].p}
  $("b-sum").textContent=fmt(sum);$("b-cnt").textContent=cnt?`已選 ${cnt} 件`:"尚未選購";
  $("j-preview").textContent=joinText()||"還沒選任何品項。";
+ const sig=JSON.stringify(J.q)+J.name+J.note;if(sig!==lastSig){if(J.sent)J.changed=true;J.sent=false;lastSig=sig}
+ const has=cnt>0;const st=$("j-state"),bs=$("b-st");
+ if(!has){st.textContent="";bs.textContent="";}
+ else if(J.sent){st.className="sent-state ok";st.textContent="✓ 訂單已複製，記得貼給團主喔";bs.className="st ok";bs.textContent="✓ 已複製，記得貼給團主";}
+ else{st.className="sent-state no";st.textContent=J.changed?"⚠️ 訂單有改過，記得重新複製傳給團主！":"⚠️ 還沒傳給團主，傳出去才算下單喔";bs.className="st no";bs.textContent=J.changed?"⚠️ 有改單，記得重新傳":"⚠️ 還沒傳給團主";}
  store.set("pig-join",J);
 }
 async function joinCopy(){
  if(!Object.keys(J.q).length){toast("先選一些品項吧");return}
  if(!J.name){toast("請先填名字");$("j-name").focus();$("j-name").scrollIntoView({block:"center",behavior:"smooth"});return}
- await copy(joinText(),"訂單已複製，貼到 LINE 給團主吧！");
+ await copy(joinText(),"訂單已複製");
+ J.sent=true;J.changed=false;renderJoin();
+ $("sh-share").hidden=!navigator.share;
+ $("sheet").hidden=false;$("sh-share").hidden?$("sh-done").focus():$("sh-share").focus();
 }
+$("sh-share").onclick=async()=>{try{await navigator.share({text:joinText()})}catch(e){}};
+$("sh-done").onclick=()=>{$("sheet").hidden=true;toast("快去貼給團主吧 🐷")};
+$("sheet").addEventListener("click",e=>{if(e.target.id==="sheet"){$("sheet").hidden=true}});
+addEventListener("keydown",e=>{if(e.key==="Escape")$("sheet").hidden=true});
 $("j-copy").onclick=joinCopy;$("b-copy").onclick=joinCopy;
 $("j-self").onclick=()=>{if(!Object.keys(J.q).length){toast("先選一些品項吧");return}const n=J.name||"團主";H.orders[n]={q:{...J.q},note:J.note};save();J.q={};renderJoin();show("host");scrollTo({top:0,behavior:"smooth"});toast(`已把 ${n} 的訂單加入統計`)};
-$("j-clear").onclick=()=>{J.q={};renderJoin();toast("已清空")};
+$("j-clear").onclick=()=>{J.q={};J.sent=false;J.changed=false;renderJoin();toast("已清空")};
 
 /* ---------- host ---------- */
 const H=store.get("pig-host",{name:"",due:"",date:"12/22",ship:"200",split:"even",orders:{},paid:{},done:{}});
@@ -322,7 +353,7 @@ $("h-add").onclick=()=>{
 };
 $("h-reset").onclick=()=>{if(!$("h-reset").dataset.armed){$("h-reset").dataset.armed=1;$("h-reset").textContent="再按一次確認清空";setTimeout(()=>{delete $("h-reset").dataset.armed;$("h-reset").textContent="清空全部重來"},3000);return}
  H.orders={};H.paid={};H.done={};save();delete $("h-reset").dataset.armed;$("h-reset").textContent="清空全部重來";$("h-msg").textContent="已清空。";renderHost()};
-$("h-invite").onclick=()=>copy(`🎄 ${H.name||"豬糧聖誕團"} 開團囉！\n`+(H.due?`收單：${fmtDue(H.due)}\n`:"")+`到貨日：${H.date}\n\n👉 點這裡選購：${SITE}#join\n選好按「複製訂單」，貼回這裡就完成！\n我統計好會公布每個人要付多少\n\n滿 $2,000 免運・滿 $3,000 送帕林內焦糖堅果布朗球球！`,"揪團訊息已複製，貼到 LINE 群組吧！");
+$("h-invite").onclick=()=>copy(`🎄 ${H.name||"豬糧聖誕團"} 開團囉！\n`+(H.due?`收單：${fmtDue(H.due)}\n`:"")+`到貨日：${H.date}\n\n👉 點這裡選購：${SITE}#join\n選好按「複製訂單，傳給團主」\n⚠️ 記得把訂單訊息傳回給我（這裡或私訊都可以），我收到才算下單喔！\n統計好會公布每個人要付多少\n\n滿 $2,000 免運・滿 $3,000 送帕林內焦糖堅果布朗球球！`,"揪團訊息已複製，貼到群組或傳給朋友吧！");
 
 function calc(){
  const names=Object.keys(H.orders);
