@@ -170,6 +170,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--green);cursor:poi
 tr.done td{color:var(--sub);text-decoration:line-through}
 .who{font-family:'Noto Serif TC','Noto Serif CJK TC',serif;font-weight:500}
 .det{font-size:13px;color:var(--sub);margin-top:2px}
+.cp1{border:1px solid var(--gold);background:transparent;color:var(--ink);cursor:pointer;font-size:13px;padding:4px 10px;min-height:32px;letter-spacing:.05em;border-radius:2px}
 .del{border:0;background:none;color:var(--sub);cursor:pointer;font-size:13px;text-decoration:underline;min-height:32px}
 .empty{color:var(--sub);text-align:center;padding:26px 0}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;grid-template-columns:44px minmax(0,1fr) auto;padding-block:8px;border-bottom:1px dotted var(--line)}.stack td{border:0;padding:2px 4px}.stack td.hm{grid-column:2/4}}
@@ -387,13 +388,15 @@ function renderHost(){
  $("h-list").innerHTML=ids.length?ids.map(id=>`<tr class="${H.done[id]?"done":""}"><td class="ck"><input type="checkbox" data-done="${id}" ${H.done[id]?"checked":""} aria-label="已加入購物車"></td><td>${ITEM[id].n}</td><td class="n">×${r.tot[id]}</td><td class="n">${fmt(ITEM[id].p*r.tot[id])}</td></tr>`).join("")+`<tr><td></td><td>商品合計</td><td class="n">×${r.qty}</td><td class="n">${fmt(r.goods)}</td></tr>`:`<tr><td colspan="4" class="empty">還沒有品項</td></tr>`;
  // pay
  let got=0;
- $("h-pay").innerHTML=r.per.length?r.per.map(p=>{const due=p.s+r.share;if(H.paid[p.n])got+=due;return `<tr class="${H.paid[p.n]?"done":""}"><td class="ck"><input type="checkbox" data-paid="${esc(p.n)}" ${H.paid[p.n]?"checked":""} aria-label="已收款"></td><td class="hm"><span class="who">${esc(p.n)}</span>　<button class="del" data-del="${esc(p.n)}">移除</button><div class="det">${Object.entries(p.o.q).map(([id,q])=>esc(ITEM[id].n)+" ×"+q).join("、")}${p.o.note?"<br>備註："+esc(p.o.note):""}</div></td><td class="n">${fmt(due)}${r.share?`<div class="det" style="font-family:'Noto Sans TC'">含運費 ${fmt(r.share)}</div>`:""}</td></tr>`}).join(""):`<tr><td colspan="3" class="empty">還沒有團員</td></tr>`;
+ $("h-pay").innerHTML=r.per.length?r.per.map(p=>{const due=p.s+r.share;if(H.paid[p.n])got+=due;return `<tr class="${H.paid[p.n]?"done":""}"><td class="ck"><input type="checkbox" data-paid="${esc(p.n)}" ${H.paid[p.n]?"checked":""} aria-label="已收款"></td><td class="hm"><span class="who">${esc(p.n)}</span>　<button class="cp1" data-copy1="${esc(p.n)}">複製給他</button>　<button class="del" data-del="${esc(p.n)}">移除</button><div class="det">${Object.entries(p.o.q).map(([id,q])=>esc(ITEM[id].n)+" ×"+q).join("、")}${p.o.note?"<br>備註："+esc(p.o.note):""}</div></td><td class="n">${fmt(due)}${r.share?`<div class="det" style="font-family:'Noto Sans TC'">含運費 ${fmt(r.share)}</div>`:""}</td></tr>`}).join(""):`<tr><td colspan="3" class="empty">還沒有團員</td></tr>`;
  const all=r.per.reduce((s,p)=>s+p.s+r.share,0);
  $("h-paysum").textContent=r.per.length?`應收 ${fmt(all)}・已收 ${fmt(got)}・未收 ${fmt(all-got)}`+(H.split==="host"&&r.ship?`（運費 ${fmt(r.ship)} 由團主吸收）`:"")+(r.share*r.names.length>r.ship?`（運費平均分攤進位，多收 ${fmt(r.share*r.names.length-r.ship)}）`:""):"";
 }
 $("v-host").addEventListener("change",e=>{const t=e.target;if(t.dataset.done){H.done[t.dataset.done]=t.checked;save();renderHost()}if(t.dataset.paid!==undefined){H.paid[t.dataset.paid]=t.checked;save();renderHost()}});
-$("v-host").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;const n=b.dataset.del;delete H.orders[n];delete H.paid[n];save();renderHost();toast(`已移除 ${n}`)});
+$("v-host").addEventListener("click",e=>{const c1=e.target.closest("[data-copy1]");if(c1){const r=calc();const p=r.per.find(x=>x.n===c1.dataset.copy1);if(p)copy(oneText(r,p),`已複製 ${p.n} 的收款訊息`);return}
+ const b=e.target.closest("[data-del]");if(!b)return;const n=b.dataset.del;delete H.orders[n];delete H.paid[n];save();renderHost();toast(`已移除 ${n}`)});
 function listText(r){return `【${H.name||"豬糧聖誕團"}｜官網下單清單】\n到貨日 ${H.date}｜${r.ship?(H.ship==="200"?"黑貓":"超商")+" 運費 "+fmt(r.ship):"免運"}\n`+Object.keys(ITEM).filter(id=>r.tot[id]).map(id=>`□ ${ITEM[id].n} ×${r.tot[id]}`).join("\n")+`\n────\n商品 ${fmt(r.goods)}｜共 ${r.qty} 件｜應付 ${fmt(r.goods+r.ship)}`+(r.balls?`\n贈品：帕林內球球 ×${r.balls}`+(r.goods>=BIG?"＋免運券×2＋禮物球球×2":""):"")}
+function oneText(r,p){return `【${H.name||"豬糧聖誕團"}】${p.n} 你好～\n這次團購你應付 ${fmt(p.s+r.share)}`+(r.share?`（含分攤運費 ${fmt(r.share)}）`:"")+`\n\n你訂的品項：\n`+Object.entries(p.o.q).map(([id,q])=>`・${ITEM[id].n} ×${q}　${fmt(ITEM[id].p*q)}`).join("\n")+`\n\n麻煩匯款給團主，謝謝 🐷`}
 function payText(r){return `【${H.name||"豬糧聖誕團"}｜收款表】\n`+r.per.map(p=>`${H.paid[p.n]?"✓":"□"} ${p.n}　${fmt(p.s+r.share)}\n　${Object.entries(p.o.q).map(([id,q])=>ITEM[id].n+"×"+q).join("、")}`).join("\n")+(r.share?`\n（每人含分攤運費 ${fmt(r.share)}）`:"")}
 $("h-copylist").onclick=()=>{const r=calc();if(!r.goods)return toast("還沒有訂單");copy(listText(r),"下單清單已複製")};
 $("h-copypay").onclick=()=>{const r=calc();if(!r.per.length)return toast("還沒有團員");copy(payText(r),"收款表已複製")};
