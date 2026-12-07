@@ -354,7 +354,7 @@ $("h-add").onclick=()=>{
 };
 $("h-reset").onclick=()=>{if(!$("h-reset").dataset.armed){$("h-reset").dataset.armed=1;$("h-reset").textContent="再按一次確認清空";setTimeout(()=>{delete $("h-reset").dataset.armed;$("h-reset").textContent="清空全部重來"},3000);return}
  H.orders={};H.paid={};H.done={};save();delete $("h-reset").dataset.armed;$("h-reset").textContent="清空全部重來";$("h-msg").textContent="已清空。";renderHost()};
-$("h-invite").onclick=()=>copy(`🎄 ${H.name||"豬糧聖誕團"} 開團囉！\n`+(H.due?`收單：${fmtDue(H.due)}\n`:"")+`到貨日：${H.date}\n\n👉 點這裡選購：${SITE}#join\n選好按「複製訂單，傳給團主」\n⚠️ 記得把訂單訊息傳回給我（這裡或私訊都可以），我收到才算下單喔！\n統計好會公布每個人要付多少\n\n滿 $2,000 免運・滿 $3,000 送帕林內焦糖堅果布朗球球！`,"揪團訊息已複製，貼到群組或傳給朋友吧！");
+$("h-invite").onclick=()=>copy(`🎄 ${H.name||"豬糧聖誕團"} 開團囉！\n`+(H.due?`收單：${fmtDue(H.due)}\n`:"")+`到貨日：${H.date}\n\n👉 點這裡選購：https://is.gd/piggyjoin\n選好按「複製訂單，傳給團主」\n⚠️ 記得把訂單訊息傳回給我（這裡或私訊都可以），我收到才算下單喔！\n統計好會公布每個人要付多少\n\n滿 $2,000 免運・滿 $3,000 送帕林內焦糖堅果布朗球球！`,"揪團訊息已複製，貼到群組或傳給朋友吧！");
 
 function calc(){
  const names=Object.keys(H.orders);
