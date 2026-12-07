@@ -14,7 +14,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;margin:0;padding:0}
 html{scroll-padding-bottom:110px}
-body{background:var(--bg);color:var(--ink);font:300 16px/1.7 'Noto Sans TC',system-ui,sans-serif;letter-spacing:.03em;font-variant-numeric:lining-nums;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--ink);font:300 16px/1.7 'Noto Sans TC','Noto Sans CJK TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;letter-spacing:.03em;font-variant-numeric:lining-nums;overflow-x:clip;-webkit-font-smoothing:antialiased}
 .serif{font-family:'Noto Serif TC','Noto Serif CJK TC',serif;font-weight:400}
 .num{font-family:'Cormorant Garamond',serif;font-weight:500;letter-spacing:.01em}
 .wrap{max-width:980px;margin:0 auto;padding:0 max(5vw,16px)}
@@ -118,7 +118,7 @@ textarea{min-height:150px;line-height:1.6;resize:vertical}
   <p class="hint">填好之後，按下面的按鈕把揪團訊息傳到 LINE 群組，團員點連結就會直接進到選購頁。設定只存在你這支手機或電腦上。</p>
   <div class="row2">
    <label class="f">團名<input id="h-name" maxlength="20" placeholder="例如：公司三樓聖誕團"></label>
-   <label class="f">收單截止<input id="h-due" maxlength="20" placeholder="例如：12/9 19:00 前"></label>
+   <label class="f">收單截止（點一下選日期時間）<input id="h-due" type="datetime-local"></label>
    <label class="f">到貨日<select id="h-date"><option>12/22</option><option>12/31</option><option>1/9</option><option>1/15</option></select></label>
    <label class="f">運送方式（未滿 $2,000 時）<select id="h-ship"><option value="200">黑貓宅配 $200</option><option value="180">超商取貨 $180</option></select></label>
    <label class="f">運費怎麼分<select id="h-split"><option value="even">大家平均分攤</option><option value="host">團主吸收</option></select></label>
@@ -254,6 +254,7 @@ const P=[
 ];
 const ITEM={};P.forEach(g=>g.it.forEach(([id,n,p,c])=>ITEM[id]={id,n,p,c}));
 const FREE=2000,MIN=600,BALL=3000,BIG=6000;
+const fmtDue=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v||"");if(!m)return v||"";const d=new Date(+m[1],m[2]-1,+m[3]);return `${+m[2]}/${+m[3]}（${"日一二三四五六"[d.getDay()]}）${m[4]}:${m[5]} 前`};
 const SITE=/^https?:$/.test(location.protocol)&&!/claude|claudeusercontent/.test(location.hostname)?location.origin+location.pathname:"https://je85ss85.github.io/piggiesOrder/";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -300,6 +301,7 @@ $("j-clear").onclick=()=>{J.q={};renderJoin();toast("已清空")};
 
 /* ---------- host ---------- */
 const H=store.get("pig-host",{name:"",due:"",date:"12/22",ship:"200",split:"even",orders:{},paid:{},done:{}});
+{const n=new Date(),p=x=>String(x).padStart(2,"0");$("h-due").min=`${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}T00:00`;if(H.due&&!/^\d{4}-/.test(H.due))H.due="";}
 ["name","due","date","ship","split"].forEach(k=>{const el=$("h-"+k);el.value=H[k];el.addEventListener("input",()=>{H[k]=el.value;save();renderHost()})});
 const save=()=>store.set("pig-host",H);
 function parse(text){
@@ -320,7 +322,7 @@ $("h-add").onclick=()=>{
 };
 $("h-reset").onclick=()=>{if(!$("h-reset").dataset.armed){$("h-reset").dataset.armed=1;$("h-reset").textContent="再按一次確認清空";setTimeout(()=>{delete $("h-reset").dataset.armed;$("h-reset").textContent="清空全部重來"},3000);return}
  H.orders={};H.paid={};H.done={};save();delete $("h-reset").dataset.armed;$("h-reset").textContent="清空全部重來";$("h-msg").textContent="已清空。";renderHost()};
-$("h-invite").onclick=()=>copy(`🎄 ${H.name||"豬糧聖誕團"} 開團囉！\n`+(H.due?`收單：${H.due}\n`:"")+`到貨日：${H.date}\n\n👉 點這裡選購：${SITE}#join\n選好按「複製訂單」，貼回這裡就完成！\n我統計好會公布每個人要付多少\n\n滿 $2,000 免運・滿 $3,000 送帕林內焦糖堅果布朗球球！`,"揪團訊息已複製，貼到 LINE 群組吧！");
+$("h-invite").onclick=()=>copy(`🎄 ${H.name||"豬糧聖誕團"} 開團囉！\n`+(H.due?`收單：${fmtDue(H.due)}\n`:"")+`到貨日：${H.date}\n\n👉 點這裡選購：${SITE}#join\n選好按「複製訂單」，貼回這裡就完成！\n我統計好會公布每個人要付多少\n\n滿 $2,000 免運・滿 $3,000 送帕林內焦糖堅果布朗球球！`,"揪團訊息已複製，貼到 LINE 群組吧！");
 
 function calc(){
  const names=Object.keys(H.orders);
